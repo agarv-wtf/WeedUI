@@ -610,6 +610,11 @@ function Weed.Page:AddPage(Index, Options)
 	_Row.MouseButton1Click:Connect(function()
 		Weed:devOpenPage(_PageObject)
 	end)
+	
+	function _PageObject:Visible(Visible)
+		_Row.Visible = Visible
+	end
+	
 	Weed.Options.Pages[Index] = _PageObject
 	return _PageObject
 end
@@ -943,6 +948,9 @@ function Weed.Page:AddSlider(Index, Options)
 		_render()
 		task.spawn(_Callback, _value)
 	end
+	function SliderAPI:Visible(Visible)
+		_Row.Visible = Visible
+	end
 
 	ScreenGui:GetAttributeChangedSignal("AccentColor"):Connect(function()
 		_slidercolor.BackgroundColor3 = ScreenGui:GetAttribute("AccentColor")
@@ -1027,6 +1035,9 @@ function Weed.Page:AddInput(Index, Options)
 			task.spawn(_original, _TextBox.Text)
 			task.spawn(Fn, _TextBox.Text)
 		end
+	end
+	function InputAPI:Visible(Visible)
+		_Row.Visible = Visible
 	end
 	
 	Weed.Options.Inputs[Index] = InputAPI
@@ -1342,6 +1353,9 @@ function Weed.Page:AddDropdown(Index, Options)
 			_selected[Value] = true
 		end
 		task.spawn(_Callback, _getvalue())
+	end
+	function DropdownAPI:Visible(Visible)
+		_Row.Visible = Visible
 	end
 	
 	Weed.Options.Dropdowns[Index] = DropdownAPI
@@ -1726,6 +1740,9 @@ function Weed.Page:AddColorPicker(Index, Options)
 		_2.BackgroundColor3 = Value
 		ColorPickerAPI.Value = Value
 		task.spawn(_Callback, Value)
+	end
+	function ColorPickerAPI:Visible(Visible)
+		_Row.Visible = Visible
 	end
 
 	Weed.Options.ColorPickers[Index] = ColorPickerAPI
