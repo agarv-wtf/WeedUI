@@ -86,6 +86,8 @@ local Weed = {
 	},
 	ScreenGui = nil,
 	CornerRadius = nil,
+	Window = nil,
+	Discord = "https://discord.gg/gd2Msyt443",
 }
 
 local ui = {
@@ -112,7 +114,7 @@ ScreenGui:SetAttribute("AccentColor", Color3.fromRGB(255, 0, 0))
 
 
 
-function insts:accentfade()
+function insts:accentfade(FixedColor)
 	local _Frame = inst("Frame", {BackgroundColor3 = ScreenGui:GetAttribute("AccentColor"),
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
 		BorderSizePixel = 0,
@@ -130,12 +132,14 @@ function insts:accentfade()
 		Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)), ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))}),
 		Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1, 0), NumberSequenceKeypoint.new(1, 0.375, 0)}),
 	})
-	local _con = ScreenGui:GetAttributeChangedSignal("AccentColor"):Connect(function()
-		_Frame.BackgroundColor3 = ScreenGui:GetAttribute("AccentColor")
-	end)
-	_Frame.Destroying:Connect(function()
-		_con:Disconnect()
-	end)
+	if not FixedColor then
+		local _con = ScreenGui:GetAttributeChangedSignal("AccentColor"):Connect(function()
+			_Frame.BackgroundColor3 = ScreenGui:GetAttribute("AccentColor")
+		end)
+		_Frame.Destroying:Connect(function()
+			_con:Disconnect()
+		end)
+	end
 	return _Frame
 end
 
@@ -358,6 +362,7 @@ function Weed:CreateWindow(Options)
 		ScreenGui:SetAttribute("AccentColor", Color)
 	end
 	
+	Options.Window = Window
 	return Window
 end
 
@@ -1370,7 +1375,29 @@ function Weed.Page:AddColorPicker(Index, Options)
 		CornerRadius = UDim.new(0, 4),
 	})
 	
+	local _Value = _Default
+	local _Hue, _Sat, _Val = _Default:ToHSV()
+	local _Picker = nil
+	local _Connections = {}
+
+	_2.BackgroundColor3 = _Value
+
+	local function _Close()
+		for _, _Connection in _Connections do
+			_Connection:Disconnect()
+		end
+		_Connections = {}
+		if _Picker then
+			_Picker:Destroy()
+			_Picker = nil
+		end
+	end
+
 	_Row.MouseButton1Click:Connect(function()
+		if _Picker then
+			_Close()
+			return
+		end
 		local _colorpicker = inst("CanvasGroup", {Parent = insts.Window1,
 			BackgroundColor3 = Color3.fromRGB(20, 20, 20),
 			BorderColor3 = Color3.fromRGB(0, 0, 0),
@@ -1384,10 +1411,11 @@ function Weed.Page:AddColorPicker(Index, Options)
 		inst("UIListLayout", {Parent = _colorpicker,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		})
-		local _header = insts:accentfade()
+		local _header = insts:accentfade(true)
 		_header.Parent = _colorpicker
 		_header.Size = UDim2.new(1, 0, 0, 20)
 		_header.BackgroundColor3 = ScreenGui:GetAttribute("AccentColor")
+		_header.LayoutOrder = 1
 		inst("TextLabel", {Parent = _header,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
@@ -1403,7 +1431,7 @@ function Weed.Page:AddColorPicker(Index, Options)
 			BackgroundTransparency = 1,
 			BorderColor3 = Color3.fromRGB(0, 0, 0),
 			BorderSizePixel = 0,
-			LayoutOrder = 1,
+			LayoutOrder = 2,
 			Position = UDim2.new(0, 0, 0, 20),
 			Size = UDim2.new(1, 0, 0, 127),
 		})
@@ -1425,6 +1453,7 @@ function Weed.Page:AddColorPicker(Index, Options)
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 1, 0),
+			ZIndex = 100,
 		})
 		local _dot = inst("Frame", {Parent = _canvas1,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1483,8 +1512,9 @@ function Weed.Page:AddColorPicker(Index, Options)
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 1, 0),
+			ZIndex = 100,
 		})
-		local _hue2 = inst("Frame", {Parent = _hue1,
+		local _line = inst("Frame", {Parent = _hue1,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 			BorderColor3 = Color3.fromRGB(0, 0, 0),
@@ -1492,8 +1522,8 @@ function Weed.Page:AddColorPicker(Index, Options)
 			Position = UDim2.new(0.5, 0, 0, 0),
 			Size = UDim2.new(1, 2, 0, 2),
 		})
-		inst("UICorner", {Parent = _hue2,CornerRadius = UDim.new(1, 0),})
-		inst("UIStroke", {Parent = _hue2,})
+		inst("UICorner", {Parent = _line,CornerRadius = UDim.new(1, 0),})
+		inst("UIStroke", {Parent = _line,})
 		local _hue3 = inst("CanvasGroup", {Parent = _hue,
 			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 			BorderColor3 = Color3.fromRGB(0, 0, 0),
@@ -1511,30 +1541,195 @@ function Weed.Page:AddColorPicker(Index, Options)
 				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0))}),
 			Rotation = 90,
 		})
+		local _footer = insts:accentfade(true)
+		_footer.Parent = _colorpicker
+		_footer.Size = UDim2.new(1, 0, 0, 20)
+		_footer.BackgroundColor3 = ScreenGui:GetAttribute("AccentColor")
+		_footer.LayoutOrder = 2
+		local _apply = inst("TextButton", {Parent = _footer,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Position = UDim2.new(1, -20, 0, 0),
+			Size = UDim2.new(0, 20, 0, 20),
+			TextTransparency = 1,
+		})
+		inst("ImageLabel", {Parent = _apply,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 1,
+			BorderColor3 = Color3.fromRGB(0, 0, 0),
+			BorderSizePixel = 0,
+			Image = "rbxassetid://10709790644",
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(1, -4, 1, -4),
+		})
+		local _cancel = inst("TextButton", {Parent = _footer,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 20, 0, 20),
+			TextTransparency = 1,
+		})
+		inst("ImageLabel", {Parent = _cancel,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 1,
+			BorderColor3 = Color3.fromRGB(0, 0, 0),
+			BorderSizePixel = 0,
+			Image = "rbxassetid://10747384394",
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Rotation = 90,
+			Size = UDim2.new(1, -4, 1, -4),
+		})
+		local _hex = inst("Frame", {Parent = _middle,
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 1,
+			BorderColor3 = Color3.fromRGB(0, 0, 0),
+			BorderSizePixel = 0,
+			Position = UDim2.new(0, 0, 0, 110),
+			Size = UDim2.new(1, 0, 0, 17),
+		})
+		local _hex1 = inst("TextBox", {Parent = _hex,
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundColor3 = Color3.fromRGB(43, 43, 43),
+			BorderColor3 = Color3.fromRGB(0, 0, 0),
+			BorderSizePixel = 0,
+			ClearTextOnFocus = false,
+			FontFace = ui.FontFace,
+			PlaceholderText = "#000000",
+			Position = UDim2.new(0.5, 0, 0, 0),
+			Size = UDim2.new(1, -10, 0, 12),
+			Text = "",
+			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left,			
+		})
+		inst("UICorner", {CornerRadius = UDim.new(0, 3),Parent = _hex1})
+		inst("UIPadding", {PaddingLeft = UDim.new(0, 3),Parent = _hex1})
+		
+		_Picker = _colorpicker
+
+		local _NewHue, _NewSat, _NewVal = _Hue, _Sat, _Val
+		local _Drag = nil
+		local _Target = nil
+
+		local function _Update()
+			_canvas2.BackgroundColor3 = Color3.fromHSV(_NewHue, 1, 1)
+			_dot.Position = UDim2.fromScale(_NewSat, 1 - _NewVal)
+			_line.Position = UDim2.fromScale(0.5, _NewHue)
+			_hex1.Text = "#" .. Color3.fromHSV(_NewHue, _NewSat, _NewVal):ToHex():upper()
+			_header.BackgroundColor3 = Color3.fromHSV(_NewHue, _NewSat, _NewVal)
+			_footer.BackgroundColor3 = Color3.fromHSV(_NewHue, _NewSat, _NewVal)
+		end
+
+		local function _GetPoint(Input)
+			if Input.UserInputType == Enum.UserInputType.Touch then
+				return Vector2.new(Input.Position.X, Input.Position.Y)
+			end
+			return UserInputService:GetMouseLocation() - GuiInset
+		end
+
+		local function _Inside(Point, Object)
+			local _Position = Object.AbsolutePosition
+			local _Size = Object.AbsoluteSize
+			return Point.X >= _Position.X and Point.X <= _Position.X + _Size.X and Point.Y >= _Position.Y and Point.Y <= _Position.Y + _Size.Y
+		end
+
+		local function _Move(Input)
+			local _Offset = _GetPoint(Input) - _Target.AbsolutePosition
+			local _X = math.clamp(_Offset.X / _Target.AbsoluteSize.X, 0, 1)
+			local _Y = math.clamp(_Offset.Y / _Target.AbsoluteSize.Y, 0, 1)
+			if _Target == _canvas1 then
+				_NewSat = _X
+				_NewVal = 1 - _Y
+			else
+				_NewHue = _Y
+			end
+			_Update()
+		end
+
+		local function _Start(Object, Input)
+			if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+			if _Drag then return end
+			_Drag = Input
+			_Target = Object
+			_Move(Input)
+		end
+
+		_canvas1.InputBegan:Connect(function(Input)
+			_Start(_canvas1, Input)
+		end)
+		_hue1.InputBegan:Connect(function(Input)
+			_Start(_hue1, Input)
+		end)
+
+		_Connections[1] = UserInputService.InputChanged:Connect(function(Input)
+			if not _Drag then return end
+			if Input == _Drag or (_Drag.UserInputType == Enum.UserInputType.MouseButton1 and Input.UserInputType == Enum.UserInputType.MouseMovement) then
+				_Move(Input)
+			end
+		end)
+
+		_Connections[2] = UserInputService.InputEnded:Connect(function(Input)
+			if not _Drag then return end
+			if Input == _Drag or (_Drag.UserInputType == Enum.UserInputType.MouseButton1 and Input.UserInputType == Enum.UserInputType.MouseButton1) then
+				_Drag = nil
+			end
+		end)
+
+		_Connections[3] = UserInputService.InputBegan:Connect(function(Input)
+			if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+			local _Point = _GetPoint(Input)
+			if _Inside(_Point, _Row) or _Inside(_Point, _colorpicker) then return end
+			_Close()
+		end)
+
+		_hex1.FocusLost:Connect(function()
+			local _Code = _hex1.Text:gsub("[#%s]", "")
+			if #_Code == 6 and not _Code:find("%X") and _Code:upper() ~= Color3.fromHSV(_NewHue, _NewSat, _NewVal):ToHex():upper() then
+				_NewHue, _NewSat, _NewVal = Color3.fromHex(_Code):ToHSV()
+			end
+			_Update()
+		end)
+
+		_colorpicker.Destroying:Connect(_Close)
+		_cancel.MouseButton1Click:Connect(_Close)
+
+		_apply.MouseButton1Click:Connect(function()
+			_Hue, _Sat, _Val = _NewHue, _NewSat, _NewVal
+			_Value = Color3.fromHSV(_Hue, _Sat, _Val)
+			_2.BackgroundColor3 = _Value
+			ColorPickerAPI.Value = _Value
+			_Close()
+			task.spawn(_Callback, _Value)
+		end)
+
+		_Update()
 	end)
-	
+
+	ColorPickerAPI.Element = "ColorPicker"
+	ColorPickerAPI.Value = _Value
+
+	function ColorPickerAPI:Get()
+		return Weed.Options.ColorPickers[Index].Value
+	end
+	function ColorPickerAPI:OnChanged(Fn)
+		local _Original = _Callback
+		_Callback = function(Value)
+			task.spawn(_Original, Value)
+			task.spawn(Fn, Value)
+		end
+	end
+	function ColorPickerAPI:SetValue(Value)
+		_Close()
+		_Value = Value
+		_Hue, _Sat, _Val = Value:ToHSV()
+		_2.BackgroundColor3 = Value
+		ColorPickerAPI.Value = Value
+		task.spawn(_Callback, Value)
+	end
+
 	Weed.Options.ColorPickers[Index] = ColorPickerAPI
 	return ColorPickerAPI
 end
-
-
-
-
---[[
-inst("UIGradient", {Parent = _hue3,
-	Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
-		ColorSequenceKeypoint.new(0.16670000553131104, Color3.fromRGB(255, 255, 0)),
-		ColorSequenceKeypoint.new(0.33329999446868896, Color3.fromRGB(0, 255, 0)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 255)),
-		ColorSequenceKeypoint.new(0.666700005531311, Color3.fromRGB(0, 0, 255)),
-		ColorSequenceKeypoint.new(0.833299994468689, Color3.fromRGB(255, 0, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0))}),
-	Rotation = 90,
-})]]
-
-
-
-
-
 
 return Weed
