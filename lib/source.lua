@@ -589,6 +589,9 @@ end
 function Weed.Page:AddPage(Index, Options)
 	local _Row, _Right = Weed:devCreateRow(self.Frame, Options)
 	local _LeftSideFolder = Weed:devCreateLabel(_Row, Options)
+	
+	local _Visible = Options.Visible ~= false
+	_Row.Visible = _Visible
 
 	local _PageObject = setmetatable({Frame = Weed:devCreatePage(), Name = Options.Text or "Page"}, Weed.Page)
 
@@ -627,6 +630,8 @@ function Weed.Page:AddToggle(Index, Options)
 	local _Default = Options.Default == true
 	local _state = _Default
 	local _Callback = Options.Callback or function() end
+	local _Visible = Options.Visible ~= false
+	_Row.Visible = _Visible
 	
 	local _ToggleFrame1 = inst("Frame", {Parent = _RightSideFolder,
 		BackgroundTransparency = 1,
@@ -697,6 +702,8 @@ function Weed.Page:AddButton(Index, Options)
 	local ButtonAPI = {}
 	
 	local _Callback = Options.Callback or function() end
+	local _Visible = Options.Visible ~= false
+	_Row.Visible = _Visible
 	
 	_Row.MouseButton1Click:Connect(function()
 		task.spawn(_Callback)
@@ -721,7 +728,8 @@ function Weed.Page:AddDivider(Index, Options, dev)
 	local _Text = Options.Text or ""
 	local _Color = Options.Color or false
 	local _LayoutOrder = dev._LayoutOrder or 0
-	
+	local _Visible = Options.Visible ~= false
+
 	local _Row = inst("TextButton", {Parent = self.Frame,
 		BackgroundTransparency = 1,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
@@ -729,6 +737,7 @@ function Weed.Page:AddDivider(Index, Options, dev)
 		Size = UDim2.new(1, 0, 0, 20),
 		Text = "",
 		LayoutOrder = _LayoutOrder,
+		Visible = _Visible,
 	})
 	local _2 = inst("Frame", {Parent = _Row,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -812,7 +821,7 @@ function Weed.Page:AddLabel(Text, DoesWrap, Index)
 		_TextLabel.Text = Text2
 	end
 	function LabelAPI:DoesWrap(Wrapped)
-		_TextLabel.Wrapped = Wrapped
+		_TextLabel.TextWrapped = Wrapped
 	end
 	function LabelAPI:Visible(Visible)
 		_TextLabel.Visible = Visible
@@ -833,6 +842,8 @@ function Weed.Page:AddSlider(Index, Options)
 	local _Decimals = Options.Decimals or 0
 	local _Format = Options.Format or "{value}/{max}"
 	local _Callback = Options.Callback or function() end
+	local _Visible = Options.Visible ~= false
+	_Row.Visible = _Visible
 	
 	_Row.Size = UDim2.new(1, 0, 0, 40)
 	
@@ -971,6 +982,8 @@ function Weed.Page:AddInput(Index, Options)
 	local _ClearTextOnFocus = Options.ClearTextOnFocus ~= false
 	local _Numeric = Options.Numeric == true
 	local _MaxCharacters = Options.MaxCharacters or math.huge
+	local _Visible = Options.Visible ~= false
+	_Row.Visible = _Visible
 	
 	_Row.Size = UDim2.new(1, 0, 0, 40)
 	
@@ -1062,6 +1075,8 @@ function Weed.Page:AddDropdown(Index, Options)
 	end
 	local _Values = Options.Values or {}
 	local _Callback = Options.Callback or function() end
+	local _Visible = Options.Visible ~= false
+	_Row.Visible = _Visible
 
 	local _open = false
 	local _dropdown = false
@@ -1071,8 +1086,12 @@ function Weed.Page:AddDropdown(Index, Options)
 	local function _getvalue()
 		if not _Multi then
 			for _, _option in ipairs(_Values) do
-				if _selected[_option] then return _option end
+				if _selected[_option] then
+					DropdownAPI.Value = _option
+					return _option
+				end
 			end
+			DropdownAPI.Value = nil
 			return nil
 		end
 		local _list = {}
@@ -1370,6 +1389,8 @@ function Weed.Page:AddColorPicker(Index, Options)
 	local _Default = Options.Default or Color3.new(1, 1, 1)
 	local _Transparency = Options.Transparency or false
 	local _Callback = Options.Callback or function() end
+	local _Visible = Options.Visible ~= false
+	_Row.Visible = _Visible
 	
 	local _Text = tostring(Options.Text or "")
 	
