@@ -15,7 +15,7 @@ for gamename, id in games do
             loadstring(game:HttpGet(repo.."games/"..gamename..".lua"))()
         end)
         if not success then
-            local Library = loadstring(game:HttpGet(repo.."lib/source.lua"))()
+            local Library = loadstring(game:HttpGet(repo.."WeedLib/source.lua"))()
             Library:Notify({
                 Title = "Error",
 		        Description = "Failed to load WeedUI, please try again",
@@ -29,7 +29,7 @@ for gamename, id in games do
 end
 
 if not supported then
-    local Library = loadstring(game:HttpGet(repo.."lib/source.lua"))()
+    local Library = loadstring(game:HttpGet(repo.."WeedLib/source.lua"))()
     Library:Notify({
         Title = "Failed",
 	    Description = "Unable to find the script for the game, "..cloneref(game:GetService("MarketplaceService")):GetProductInfo(game.PlaceId).Name,
