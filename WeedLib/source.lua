@@ -27,7 +27,7 @@ local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
 local HRP = Character:WaitForChild("HumanoidRootPart")
 local Humanoid = Character:WaitForChild("Humanoid")
 
-LocalPlayer.CharacterAdded:Connect(function(NewCharacter)
+local CharacterConnection = LocalPlayer.CharacterAdded:Connect(function(NewCharacter)
 	Character = NewCharacter
 	HRP = NewCharacter:WaitForChild("HumanoidRootPart")
 	Humanoid = NewCharacter:WaitForChild("Humanoid")
@@ -70,8 +70,10 @@ end
 
 
 
-
 local Weed = {
+	WeedUI = {
+		Version = "v1.0",
+	},
 	Options = {
 		Toggles = {},
 		Buttons = {},
@@ -88,6 +90,9 @@ local Weed = {
 	CornerRadius = nil,
 	Window = nil,
 	Discord = "https://discord.gg/gd2Msyt443",
+	Unloaded = false,
+	Connections = {CharacterConnection},
+	UnloadCallbacks = {},
 }
 
 local ui = {
@@ -107,6 +112,38 @@ local ScreenGui = inst("ScreenGui", {
 ProtectGui(ScreenGui)
 Weed.ScreenGui = ScreenGui
 ScreenGui:SetAttribute("AccentColor", Color3.fromRGB(255, 0, 0))
+
+function Weed:Connect(Signal, Fn)
+	local Connection = Signal:Connect(Fn)
+	table.insert(Weed.Connections, Connection)
+	return Connection
+end
+
+function Weed:OnUnload(Fn)
+	table.insert(Weed.UnloadCallbacks, Fn)
+end
+
+function Weed:Unload()
+	ScreenGui:Destroy()
+end
+
+ScreenGui.Destroying:Connect(function()
+	Weed.Unloaded = true
+	for _, Callback in Weed.UnloadCallbacks do
+		task.spawn(Callback)
+	end
+	for _, Connection in Weed.Connections do
+		Connection:Disconnect()
+	end
+	table.clear(Weed.Connections)
+end)
+
+
+
+-- u dont have to use these functions
+function Weed:setclipboard(string)
+	
+end
 
 
 
@@ -175,6 +212,9 @@ function Weed:CreateWindow(Options)
 	local _CornerRadius = Options.CornerRadius or UDim.new(0, 5)
 	Weed.CornerRadius = _CornerRadius
 	local _AddShadow = Options.AddShadow ~= false
+	
+	local dev = {}
+	dev.AddSettingsTemplate = Options.AddSettingsTemplate
 	
 	insts.Window1 = inst("Frame", {Parent = ScreenGui,
 		AnchorPoint = _AnchorPoint,
@@ -315,7 +355,7 @@ function Weed:CreateWindow(Options)
 				end
 			end)
 		end)
-		UserInputService.InputChanged:Connect(function(Input)
+		Weed:Connect(UserInputService.InputChanged, function(Input)
 			if not __DragInput then return end
 			if Input.UserInputType == Enum.UserInputType.MouseMovement then
 				local __Delta = Vector2.new(Input.Position.X - __DragStart.X, Input.Position.Y - __DragStart.Y)
@@ -360,6 +400,27 @@ function Weed:CreateWindow(Options)
 	
 	function Window:SetAccentColor(Color)
 		ScreenGui:SetAttribute("AccentColor", Color)
+	end
+	
+	if dev.AddSettingsTemplate then
+		local __page = Window:AddPage("Settings", {
+			Text = "Settings",
+			LayoutOrder = 111,
+			Image = "rbxassetid://137945854328407",
+		})
+		__page:AddColorPicker("AccentColor", {
+			Text = "Accent Color",
+			Default = _AccentColor,
+			Callback = function(Color)
+				Window:SetAccentColor(Color)
+			end,
+		})
+		__page:AddButton("UnloadScript", {
+			Text = "Unload Script",
+			Callback = function()
+				Weed:Unload()
+			end,
+		})
 	end
 	
 	Options.Window = Window
@@ -477,6 +538,11 @@ function Weed:devAttachTooltip(Object, Message)
 		local _inset = GuiService:GetGuiInset()
 		_tooltip.Position = UDim2.fromOffset(_mouse.X - _inset.X, _mouse.Y)
 	end
+	Weed:OnUnload(function()
+		if _follow then
+			_follow:Disconnect()
+		end
+	end)
 	Object.MouseEnter:Connect(function()
 		_tooltip = insts.Tooltip:Clone()
 		_tooltip.Text = tostring(Message)
@@ -498,6 +564,7 @@ function Weed:devAttachTooltip(Object, Message)
 end
 function Weed:devCreateRow(Parent, Options)
 	local _Tooltip = Options.Tooltip or false
+	local _LayoutOrder = Options.LayoutOrder or 0
 	
 	local _Row = inst("TextButton", {Parent = Parent,
 		BackgroundTransparency = 1,
@@ -505,6 +572,7 @@ function Weed:devCreateRow(Parent, Options)
 		Size = UDim2.new(1, 0, 0, 20),
 		Text = "",
 		TextTransparency = 1,
+		LayoutOrder = _LayoutOrder,
 	})
 	
 	_Row.MouseEnter:Connect(function()
@@ -929,12 +997,12 @@ function Weed.Page:AddSlider(Index, Options)
 		_dragging = true
 		_updatefrominput(X)
 	end)
-	UserInputService.InputChanged:Connect(function(Input)
+	Weed:Connect(UserInputService.InputChanged, function(Input)
 		if _dragging and (Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch) then
 			_updatefrominput(Input.Position.X)
 		end
 	end)
-	UserInputService.InputEnded:Connect(function(Input)
+	Weed:Connect(UserInputService.InputEnded, function(Input)
 		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
 			_dragging = false
 		end
@@ -1165,6 +1233,9 @@ function Weed.Page:AddDropdown(Index, Options)
 		__dropdown.Destroying:Connect(function()
 			__follow:Disconnect()
 			__followself:Disconnect()
+			if _connection then
+				_connection:Disconnect()
+			end
 		end)
 		inst("UICorner", {Parent = __dropdown,
 			CornerRadius = UDim.new(0, 5),
@@ -1768,6 +1839,347 @@ function Weed.Page:AddColorPicker(Index, Options)
 
 	Weed.Options.ColorPickers[Index] = ColorPickerAPI
 	return ColorPickerAPI
+end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- Obsidian notification
+function Weed:Notify(...)
+	if Weed.Unloaded then return end
+
+	local Data = {}
+	local Info = select(1, ...)
+
+	if typeof(Info) == "table" then
+		Data.Title = Info.Title and tostring(Info.Title)
+		Data.TitleColor = Info.TitleColor
+		Data.Description = Info.Description and tostring(Info.Description)
+		Data.DescriptionColor = Info.DescriptionColor
+		Data.Time = Info.Time or 5
+		Data.SoundId = Info.SoundId
+		Data.Steps = Info.Steps
+		Data.Persist = Info.Persist
+		Data.Callback = typeof(Info.Callback) == "function" and Info.Callback or nil
+		Data.Closable = Info.Closable == true
+		Data.Icon = Info.Icon
+		Data.BigIcon = Info.BigIcon
+		Data.IconColor = Info.IconColor
+		Data.Volume = tonumber(Info.Volume) or 3
+	else
+		Data.Description = tostring(Info)
+		Data.Time = select(2, ...) or 5
+		Data.SoundId = select(3, ...)
+		Data.Volume = select(4, ...) or 3
+	end
+	Data.Destroyed = false
+
+	local White = Color3.fromRGB(255, 255, 255)
+	local SlideInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+	local function ToAsset(Value)
+		if typeof(Value) == "number" then
+			return "rbxassetid://" .. Value
+		end
+		return tostring(Value)
+	end
+
+	if not Weed.NotifyArea then
+		Weed.NotifyArea = inst("Frame", {Parent = ScreenGui,
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundTransparency = 1,
+			Position = UDim2.new(1, -8, 0, GuiInset.Y + 8),
+			Size = UDim2.new(0, 220, 1, -(GuiInset.Y + 16)),
+			ZIndex = 1000,
+		})
+		inst("UIListLayout", {Parent = Weed.NotifyArea,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		})
+	end
+
+	Weed.NotifyCount = (Weed.NotifyCount or 0) + 1
+
+	local FakeBackground = inst("Frame", {Parent = Weed.NotifyArea,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = Weed.NotifyCount,
+		Size = UDim2.new(1, 0, 0, 0),
+	})
+	local Holder = inst("Frame", {Parent = FakeBackground,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Color3.fromRGB(20, 20, 20),
+		BorderSizePixel = 0,
+		Position = UDim2.new(1, 8, 0, 0),
+		Size = UDim2.new(1, 0, 0, 0),
+	})
+	inst("UICorner", {Parent = Holder,
+		CornerRadius = Weed.CornerRadius or UDim.new(0, 5),
+	})
+
+	local ContentHolder = inst("Frame", {Parent = Holder,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+	})
+	inst("UIListLayout", {Parent = ContentHolder,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+	inst("UIPadding", {Parent = ContentHolder,
+		PaddingBottom = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 8),
+		PaddingRight = UDim.new(0, Data.Closable and 28 or 8),
+		PaddingTop = UDim.new(0, 8),
+	})
+
+	local ContentContainer = inst("Frame", {Parent = ContentHolder,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+	})
+	inst("UIListLayout", {Parent = ContentContainer,
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+	})
+
+	if Data.BigIcon then
+		inst("ImageLabel", {Parent = ContentContainer,
+			BackgroundTransparency = 1,
+			Image = ToAsset(Data.BigIcon),
+			ImageColor3 = Data.IconColor or ScreenGui:GetAttribute("AccentColor"),
+			LayoutOrder = 1,
+			Size = UDim2.new(0, 24, 0, 24),
+		})
+	end
+
+	local TextContainer = inst("Frame", {Parent = ContentContainer,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = 2,
+		Size = UDim2.new(1, Data.BigIcon and -32 or 0, 0, 0),
+	})
+	inst("UIListLayout", {Parent = TextContainer,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+
+	local Title
+	local Desc
+	local TimerFill
+
+	if Data.Title then
+		local TitleContainer = inst("Frame", {Parent = TextContainer,
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			Size = UDim2.new(1, 0, 0, 0),
+		})
+		inst("UIListLayout", {Parent = TitleContainer,
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		})
+		if Data.Icon then
+			inst("ImageLabel", {Parent = TitleContainer,
+				BackgroundTransparency = 1,
+				Image = ToAsset(Data.Icon),
+				ImageColor3 = Data.IconColor or White,
+				LayoutOrder = 1,
+				Size = UDim2.new(0, 15, 0, 15),
+			})
+		end
+		Title = inst("TextLabel", {Parent = TitleContainer,
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			FontFace = ui.FontFace,
+			LayoutOrder = 2,
+			Size = UDim2.new(1, Data.Icon and -21 or 0, 0, 0),
+			Text = Data.Title,
+			TextColor3 = Data.TitleColor or White,
+			TextSize = 15,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+	end
+
+	if Data.Description then
+		Desc = inst("TextLabel", {Parent = TextContainer,
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			FontFace = ui.FontFace,
+			LayoutOrder = 2,
+			Size = UDim2.new(1, 0, 0, 0),
+			Text = Data.Description,
+			TextColor3 = Data.DescriptionColor or White,
+			TextSize = 14,
+			TextWrapped = true,
+			RichText = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+	end
+
+	local TimerHolder = inst("Frame", {Parent = ContentHolder,
+		BackgroundTransparency = 1,
+		LayoutOrder = 2,
+		Size = UDim2.new(1, 0, 0, 7),
+		Visible = (Data.Persist ~= true and typeof(Data.Time) ~= "Instance") or typeof(Data.Steps) == "number",
+	})
+	local TimerBar = inst("Frame", {Parent = TimerHolder,
+		BackgroundColor3 = Color3.fromRGB(70, 70, 70),
+		BorderSizePixel = 0,
+		Position = UDim2.new(0, 0, 0, 3),
+		Size = UDim2.new(1, 0, 0, 2),
+	})
+	TimerFill = inst("Frame", {Parent = TimerBar,
+		BackgroundColor3 = ScreenGui:GetAttribute("AccentColor"),
+		BorderSizePixel = 0,
+		Size = UDim2.new(typeof(Data.Time) == "Instance" and 0 or 1, 0, 1, 0),
+	})
+
+	local AccentConnection = ScreenGui:GetAttributeChangedSignal("AccentColor"):Connect(function()
+		TimerFill.BackgroundColor3 = ScreenGui:GetAttribute("AccentColor")
+		if Data.IconColor then return end
+		for _, Object in Holder:GetDescendants() do
+			if Object:IsA("ImageLabel") then
+				Object.ImageColor3 = ScreenGui:GetAttribute("AccentColor")
+			end
+		end
+	end)
+	local DeleteConnection
+	FakeBackground.Destroying:Connect(function()
+		AccentConnection:Disconnect()
+		if DeleteConnection then
+			DeleteConnection:Disconnect()
+		end
+	end)
+
+	function Data:ChangeTitle(Text)
+		if Title then
+			Data.Title = tostring(Text)
+			Title.Text = Data.Title
+		end
+	end
+
+	function Data:ChangeDescription(Text)
+		if Desc then
+			Data.Description = tostring(Text)
+			Desc.Text = Data.Description
+		end
+	end
+
+	function Data:ChangeStep(NewStep)
+		if Data.Steps then
+			NewStep = math.clamp(NewStep or 0, 0, Data.Steps)
+			TimerFill.Size = UDim2.new(NewStep / Data.Steps, 0, 1, 0)
+		end
+	end
+
+	function Data:Destroy(Reason)
+		if Data.Destroyed then return end
+		Data.Destroyed = true
+
+		if Data.Callback then
+			task.spawn(Data.Callback, Reason or "script")
+		end
+
+		if DeleteConnection then
+			DeleteConnection:Disconnect()
+		end
+		if typeof(Data.Time) == "Instance" then
+			pcall(Data.Time.Destroy, Data.Time)
+		end
+
+		if Weed.Unloaded or not FakeBackground.Parent then return end
+
+		TweenService:Create(Holder, SlideInfo, {Position = UDim2.new(1, 8, 0, 0)}):Play()
+		task.delay(SlideInfo.Time, function()
+			FakeBackground:Destroy()
+		end)
+	end
+
+	if Data.Closable then
+		local CloseButton = inst("ImageButton", {Parent = Holder,
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundTransparency = 1,
+			Image = "rbxassetid://10747384394",
+			ImageTransparency = 0.5,
+			Position = UDim2.new(1, -8, 0, 8),
+			Size = UDim2.new(0, 14, 0, 14),
+			ZIndex = 6,
+		})
+		CloseButton.MouseEnter:Connect(function()
+			CloseButton.ImageTransparency = 0
+		end)
+		CloseButton.MouseLeave:Connect(function()
+			CloseButton.ImageTransparency = 0.5
+		end)
+		CloseButton.MouseButton1Click:Connect(function()
+			Data:Destroy("user")
+		end)
+	end
+
+	if Data.SoundId then
+		inst("Sound", {Parent = SoundService,
+			SoundId = ToAsset(Data.SoundId),
+			Volume = tonumber(Data.Volume) or 3,
+			PlayOnRemove = true,
+		}):Destroy()
+	end
+
+	Data.Holder = Holder
+
+	TweenService:Create(Holder, SlideInfo, {Position = UDim2.new(0, 0, 0, 0)}):Play()
+
+	if typeof(Data.Time) == "Instance" then
+		if not Data.Persist then
+			DeleteConnection = Data.Time.Destroying:Connect(function()
+				Data:Destroy("timer")
+			end)
+		end
+	elseif not Data.Persist then
+		task.delay(SlideInfo.Time, function()
+			if Data.Destroyed or Weed.Unloaded then return end
+			TweenService:Create(TimerFill, TweenInfo.new(Data.Time, Enum.EasingStyle.Linear), {Size = UDim2.new(0, 0, 1, 0)}):Play()
+			task.delay(Data.Time, function()
+				Data:Destroy("timer")
+			end)
+		end)
+	end
+
+	return Data
 end
 
 return Weed
