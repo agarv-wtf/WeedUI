@@ -2,7 +2,7 @@
 -- WeedLib is the UI library, WeedUI is the script hub that uses it
 -- this example is ai gen but i fixed like 4 or 5 parts that the ai didnt explain well
 
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/agarv-wtf/WeedUI/main/lib/source.lua"))()
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/agarv-wtf/WeedUI/main/WeedLib/source.lua"))()
 local Options = Library.Options
 
 local Window = Library:CreateWindow({
