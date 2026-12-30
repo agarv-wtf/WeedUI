@@ -142,7 +142,7 @@ end)
 
 -- u dont have to use these functions
 function Weed:setclipboard(string)
-	
+
 end
 
 
@@ -198,24 +198,24 @@ function Weed:CreateWindow(Options)
 	local _Version = tostring(Options.Version or "")
 	local _AccentColor = Options.AccentColor or Color3.fromRGB(5, 101, 255)
 	ScreenGui:SetAttribute("AccentColor", _AccentColor)
-	
+
 	local _AlwaysOnTop = Options.AlwaysOnTop ~= false
 	local _Resizeable = Options.Resizeable ~= false
 	local _Draggable = Options.Draggable ~= false
 	local _ShowCounter = Options.ShowCounter ~= false
 	local _Scale = Options.Scale or 1
 	insts.ScreenGuiScale.Scale = _Scale
-	
+
 	local _Position = Options.Position or UDim2.new(0.5, 0, 0.5, 0)
 	local _Size = Options.Size or UDim2.new(0, 193, 0, 249)
 	local _AnchorPoint = Options.AnchorPoint or Vector2.new(0.5, 0.5)
 	local _CornerRadius = Options.CornerRadius or UDim.new(0, 5)
 	Weed.CornerRadius = _CornerRadius
 	local _AddShadow = Options.AddShadow ~= false
-	
+
 	local dev = {}
 	dev.AddSettingsTemplate = Options.AddSettingsTemplate
-	
+
 	insts.Window1 = inst("Frame", {Parent = ScreenGui,
 		AnchorPoint = _AnchorPoint,
 		BackgroundTransparency = 1,
@@ -240,11 +240,11 @@ function Weed:CreateWindow(Options)
 			Transparency = 0.7,
 		})
 	end
-	
+
 	insts.Header = insts:accentfade()
 	insts.Header.Parent = insts.Window2
 	insts.Header.Size = UDim2.new(1, 0, 0, 20)
-	
+
 	insts.Title = inst("TextLabel", {Parent = insts.Header,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -282,12 +282,12 @@ function Weed:CreateWindow(Options)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Visible = _ShowCounter,
 	})
-	
+
 	insts.Footer = insts:accentfade()
 	insts.Footer.Parent = insts.Window2
 	insts.Footer.Size = UDim2.new(1, 0, 0, 20)
 	insts.Footer.Position = UDim2.new(0, 0, 1, -20)
-	
+
 	insts.PageBack = inst("TextButton", {Parent = insts.Footer,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -395,13 +395,13 @@ function Weed:CreateWindow(Options)
 			end
 		end,
 	})
-	
-	
-	
+
+
+
 	function Window:SetAccentColor(Color)
 		ScreenGui:SetAttribute("AccentColor", Color)
 	end
-	
+
 	if dev.AddSettingsTemplate then
 		local __page = Window:AddPage("Settings", {
 			Text = "Settings",
@@ -415,32 +415,54 @@ function Weed:CreateWindow(Options)
 				Window:SetAccentColor(Color)
 			end,
 		})
-        local MouseBehavior
-        local MouseIconEnabled
+		
+		
+		
+		
+		
+		local Unlocked = false
+		local Saved = {}
+		local Overrides = {
+			MouseBehavior = Enum.MouseBehavior.Default,
+			MouseIconEnabled = true,
+		}
+		if hookmetamethod then
+			local OldNewIndex
+			OldNewIndex = hookmetamethod(game, "__newindex", function(Self, Key, Value)
+				if Unlocked and Self == UserInputService and Overrides[Key] ~= nil and not checkcaller() then
+					Saved[Key] = Value
+					return OldNewIndex(Self, Key, Overrides[Key])
+				end
+				return OldNewIndex(Self, Key, Value)
+			end)
+		end
+		local CursorToggle = __page:AddToggle("UnlockCursor", {
+			Text = "Unlock Cursor",
+			Tooltip = "Unlocks and shows your cursor if the game locks or hides your cursor, PC only.",
+			Callback = function(Enabled)
+				if Unlocked == Enabled then return end
 
-        local CursorToggle = __page:AddToggle("UnlockCursor", {
-	        Text = "Unlock Cursor",
-	        Tooltip = "Unlocks and shows your cursor if the game locks or hides your cursor, PC only.",
-	        Callback = function(Enabled)
-	        	if Enabled then
-	        		MouseBehavior = UserInputService.MouseBehavior
-	        		MouseIconEnabled = UserInputService.MouseIconEnabled
-	        		RunService:BindToRenderStep("WeedUnlockCursor", Enum.RenderPriority.Last.Value + 1, function()
-	        			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-	        			UserInputService.MouseIconEnabled = true
-	        		end)
-	        	elseif MouseBehavior then
-	        		RunService:UnbindFromRenderStep("WeedUnlockCursor")
-	        		UserInputService.MouseBehavior = MouseBehavior
-	        		UserInputService.MouseIconEnabled = MouseIconEnabled
-	        		MouseBehavior = nil
-		        end
-	        end,
-        })
-
-        Weed:OnUnload(function()
-	        CursorToggle:SetValue(false)
-        end)
+				if Enabled then
+					for Key, Value in Overrides do
+						Saved[Key] = UserInputService[Key]
+						UserInputService[Key] = Value
+					end
+					Unlocked = true
+				else
+					Unlocked = false
+					for Key in Overrides do
+						UserInputService[Key] = Saved[Key]
+					end
+				end
+			end,
+		})
+		Weed:OnUnload(function()
+			CursorToggle:SetValue(false)
+		end)
+		
+		
+		
+		
 		__page:AddButton("UnloadScript", {
 			Text = "Unload Script",
 			Callback = function()
@@ -448,7 +470,7 @@ function Weed:CreateWindow(Options)
 			end,
 		})
 	end
-	
+
 	Options.Window = Window
 	return Window
 end
@@ -591,7 +613,7 @@ end
 function Weed:devCreateRow(Parent, Options)
 	local _Tooltip = Options.Tooltip or false
 	local _LayoutOrder = Options.LayoutOrder or 0
-	
+
 	local _Row = inst("TextButton", {Parent = Parent,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -600,7 +622,7 @@ function Weed:devCreateRow(Parent, Options)
 		TextTransparency = 1,
 		LayoutOrder = _LayoutOrder,
 	})
-	
+
 	_Row.MouseEnter:Connect(function()
 		local _1 = insts:accentfade()
 		_1.Parent = _Row
@@ -608,7 +630,7 @@ function Weed:devCreateRow(Parent, Options)
 	end)
 	_Row.MouseLeave:Connect(function()
 		if _Row:FindFirstChild("HJGDFHUDFGIU") then
-		_Row:FindFirstChild("HJGDFHUDFGIU"):Destroy() end
+			_Row:FindFirstChild("HJGDFHUDFGIU"):Destroy() end
 	end)
 	local _RightSideFolder = inst("Folder", {Parent = _Row,})
 	inst("UIListLayout", {Parent = _RightSideFolder,
@@ -619,14 +641,14 @@ function Weed:devCreateRow(Parent, Options)
 	if _Tooltip then
 		Weed:devAttachTooltip(_Row, tostring(_Tooltip))
 	end
-	
+
 	return _Row, _RightSideFolder
 end
 function Weed:devCreateLabel(Row, Options)
 	local _Image = Options.Image or false
 	local _Text = Options.Text or false
 	local _Risky = Options.Risky == true
-	
+
 	local _fontcolor = _Risky and Color3.fromRGB(255, 50, 50) or Color3.fromRGB(255, 255, 255)
 
 	local _LeftSideFolder = inst("Folder", {Parent = Row})
@@ -683,7 +705,7 @@ end
 function Weed.Page:AddPage(Index, Options)
 	local _Row, _Right = Weed:devCreateRow(self.Frame, Options)
 	local _LeftSideFolder = Weed:devCreateLabel(_Row, Options)
-	
+
 	local _Visible = Options.Visible ~= false
 	_Row.Visible = _Visible
 
@@ -707,11 +729,11 @@ function Weed.Page:AddPage(Index, Options)
 	_Row.MouseButton1Click:Connect(function()
 		Weed:devOpenPage(_PageObject)
 	end)
-	
+
 	function _PageObject:Visible(Visible)
 		_Row.Visible = Visible
 	end
-	
+
 	Weed.Options.Pages[Index] = _PageObject
 	return _PageObject
 end
@@ -720,13 +742,13 @@ function Weed.Page:AddToggle(Index, Options)
 	local _Row, _RightSideFolder = Weed:devCreateRow(self.Frame, Options)
 	local _LeftSideFolder = Weed:devCreateLabel(_Row, Options)
 	local ToggleAPI = {}
-	
+
 	local _Default = Options.Default == true
 	local _state = _Default
 	local _Callback = Options.Callback or function() end
 	local _Visible = Options.Visible ~= false
 	_Row.Visible = _Visible
-	
+
 	local _ToggleFrame1 = inst("Frame", {Parent = _RightSideFolder,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -743,7 +765,7 @@ function Weed.Page:AddToggle(Index, Options)
 	inst("UICorner", {Parent = _ToggleFrame2,
 		CornerRadius = UDim.new(1, 0),
 	})
-	
+
 	local function _applystate()
 		_ToggleFrame2.BackgroundColor3 = _state and ScreenGui:GetAttribute("AccentColor") or Color3.fromRGB(70, 70, 70)
 		ToggleAPI.State = _state
@@ -755,8 +777,8 @@ function Weed.Page:AddToggle(Index, Options)
 	end
 	_applystate()
 	_Row.MouseButton1Click:Connect(_toggle)
-	
-	
+
+
 	ToggleAPI.Element = "Toggle"
 	ToggleAPI.State = _state
 
@@ -784,7 +806,7 @@ function Weed.Page:AddToggle(Index, Options)
 			_ToggleFrame2.BackgroundColor3 = ScreenGui:GetAttribute("AccentColor")
 		end
 	end)
-	
+
 	task.spawn(_Callback, _state)
 	Weed.Options.Toggles[Index] = ToggleAPI
 	return ToggleAPI
@@ -794,15 +816,15 @@ function Weed.Page:AddButton(Index, Options)
 	local _Row, _RightSideFolder = Weed:devCreateRow(self.Frame, Options)
 	local _LeftSideFolder = Weed:devCreateLabel(_Row, Options)
 	local ButtonAPI = {}
-	
+
 	local _Callback = Options.Callback or function() end
 	local _Visible = Options.Visible ~= false
 	_Row.Visible = _Visible
-	
+
 	_Row.MouseButton1Click:Connect(function()
 		task.spawn(_Callback)
 	end)
-	
+
 	ButtonAPI.Element = "Button"
 	function ButtonAPI:SetCallback(CB)
 		_Callback = CB or function() end
@@ -810,7 +832,7 @@ function Weed.Page:AddButton(Index, Options)
 	function ButtonAPI:Visible(Visible)
 		_Row.Visible = Visible
 	end
-	
+
 	Weed.Options.Buttons[Index] = ButtonAPI
 	return ButtonAPI
 end
@@ -877,14 +899,14 @@ function Weed.Page:AddDivider(Index, Options, dev)
 	function DividerAPI:Visible(Visible)
 		_Row.Visible = Visible
 	end
-	
+
 	Weed.Options.Dividers[Index] = DividerAPI
 	return DividerAPI
 end
 
 function Weed.Page:AddLabel(Text, DoesWrap, Index)
 	local LabelAPI = {}
-	
+
 	local _Text = Text or ""
 	local _DoesWrap = DoesWrap == true
 
@@ -909,7 +931,7 @@ function Weed.Page:AddLabel(Text, DoesWrap, Index)
 		PaddingRight = UDim.new(0, 10),
 		PaddingTop = UDim.new(0, 3),
 	})
-	
+
 	LabelAPI.Element = "Label"
 	function LabelAPI:SetText(Text2)
 		_TextLabel.Text = Text2
@@ -920,7 +942,7 @@ function Weed.Page:AddLabel(Text, DoesWrap, Index)
 	function LabelAPI:Visible(Visible)
 		_TextLabel.Visible = Visible
 	end
-	
+
 	if Index then Weed.Options.Labels[Index] = LabelAPI end
 	return LabelAPI, _TextLabel
 end
@@ -929,7 +951,7 @@ function Weed.Page:AddSlider(Index, Options)
 	local _Row, _RightSideFolder = Weed:devCreateRow(self.Frame, Options)
 	local _LeftSideFolder = Weed:devCreateLabel(_Row, Options)
 	local SliderAPI = {}
-	
+
 	local _Min, _Max = Options.Min or 0, Options.Max or 100
 	local _Default = Options.Default or 0
 	local _Increment = Options.Increment or 1
@@ -938,9 +960,9 @@ function Weed.Page:AddSlider(Index, Options)
 	local _Callback = Options.Callback or function() end
 	local _Visible = Options.Visible ~= false
 	_Row.Visible = _Visible
-	
+
 	_Row.Size = UDim2.new(1, 0, 0, 40)
-	
+
 	local _formatlabel = inst("TextLabel", {Parent = _RightSideFolder,
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -981,7 +1003,7 @@ function Weed.Page:AddSlider(Index, Options)
 		BorderSizePixel = 0,
 		Size = UDim2.new(0, 0, 1, 0),
 	})
-	
+
 	local _value = _Default
 	local _dragging = false
 
@@ -1018,7 +1040,7 @@ function Weed.Page:AddSlider(Index, Options)
 
 	_value = _round(_value)
 	_render()
-	
+
 	_sliderinput.MouseButton1Down:Connect(function(X)
 		_dragging = true
 		_updatefrominput(X)
@@ -1060,7 +1082,7 @@ function Weed.Page:AddSlider(Index, Options)
 	ScreenGui:GetAttributeChangedSignal("AccentColor"):Connect(function()
 		_slidercolor.BackgroundColor3 = ScreenGui:GetAttribute("AccentColor")
 	end)
-	
+
 	Weed.Options.Sliders[Index] = SliderAPI
 	return SliderAPI
 end
@@ -1069,7 +1091,7 @@ function Weed.Page:AddInput(Index, Options)
 	local _Row, _RightSideFolder = Weed:devCreateRow(self.Frame, Options)
 	local _LeftSideFolder = Weed:devCreateLabel(_Row, Options)
 	local InputAPI = {}
-	
+
 	local _Default = tostring(Options.Default or "")
 	local _Placeholder = tostring(Options.Placeholder or "...")
 	local _Callback = Options.Callback or function() end
@@ -1078,9 +1100,9 @@ function Weed.Page:AddInput(Index, Options)
 	local _MaxCharacters = Options.MaxCharacters or math.huge
 	local _Visible = Options.Visible ~= false
 	_Row.Visible = _Visible
-	
+
 	_Row.Size = UDim2.new(1, 0, 0, 40)
-	
+
 	local _TextBox = inst("TextBox", {Parent = _Row,
 		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundColor3 = Color3.fromRGB(43, 43, 43),
@@ -1126,10 +1148,10 @@ function Weed.Page:AddInput(Index, Options)
 		task.spawn(_Callback, _TextBox.Text)
 		InputAPI.Value = _TextBox.Text
 	end)
-	
+
 	InputAPI.Element = "Input"
 	InputAPI.Value = _TextBox.Text
-	
+
 	function InputAPI:SetValue(Text)
 		_TextBox.Text = Text
 	end
@@ -1146,7 +1168,7 @@ function Weed.Page:AddInput(Index, Options)
 	function InputAPI:Visible(Visible)
 		_Row.Visible = Visible
 	end
-	
+
 	Weed.Options.Inputs[Index] = InputAPI
 	return InputAPI
 end
@@ -1395,7 +1417,7 @@ function Weed.Page:AddDropdown(Index, Options)
 			if _selected[_option] then
 				_visuals[_option] = _addvisual(__Template)
 			end
-			
+
 			__Template.MouseEnter:Connect(function()
 				if not __Template:FindFirstChild("HJGDFHUDFGIU") then
 					local _effect = insts:accentfade()
@@ -1443,10 +1465,10 @@ function Weed.Page:AddDropdown(Index, Options)
 			_close()
 		end)
 	end)
-	
+
 	DropdownAPI.Element = "Dropdown"
 	DropdownAPI.Value = _getvalue()
-	
+
 	function DropdownAPI:Get()
 		return _getvalue()
 	end
@@ -1473,7 +1495,7 @@ function Weed.Page:AddDropdown(Index, Options)
 	function DropdownAPI:Visible(Visible)
 		_Row.Visible = Visible
 	end
-	
+
 	Weed.Options.Dropdowns[Index] = DropdownAPI
 	return DropdownAPI
 end
@@ -1482,15 +1504,15 @@ function Weed.Page:AddColorPicker(Index, Options)
 	local _Row, _RightSideFolder = Weed:devCreateRow(self.Frame, Options)
 	local _LeftSideFolder = Weed:devCreateLabel(_Row, Options)
 	local ColorPickerAPI = {}
-	
+
 	local _Default = Options.Default or Color3.new(1, 1, 1)
 	local _Transparency = Options.Transparency or false
 	local _Callback = Options.Callback or function() end
 	local _Visible = Options.Visible ~= false
 	_Row.Visible = _Visible
-	
+
 	local _Text = tostring(Options.Text or "")
-	
+
 	local _1 = inst("Frame", {Parent = _RightSideFolder,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -1506,7 +1528,7 @@ function Weed.Page:AddColorPicker(Index, Options)
 	inst("UICorner", {Parent = _2,
 		CornerRadius = UDim.new(0, 4),
 	})
-	
+
 	local _Value = _Default
 	local _Hue, _Sat, _Val = _Default:ToHSV()
 	local _Picker = nil
@@ -1737,7 +1759,7 @@ function Weed.Page:AddColorPicker(Index, Options)
 		})
 		inst("UICorner", {CornerRadius = UDim.new(0, 3),Parent = _hex1})
 		inst("UIPadding", {PaddingLeft = UDim.new(0, 3),Parent = _hex1})
-		
+
 		_Picker = _colorpicker
 
 		local _NewHue, _NewSat, _NewVal = _Hue, _Sat, _Val
