@@ -429,7 +429,7 @@ function Weed:CreateWindow(Options)
 		if hookmetamethod then
 			local OldNewIndex
 			OldNewIndex = hookmetamethod(game, "__newindex", function(Self, Key, Value)
-				if Unlocked and Self == UserInputService and Overrides[Key] ~= nil and not checkcaller() then
+				if Unlocked and Self == game:GetService("UserInputService") and Overrides[Key] ~= nil and not checkcaller() then
 					Saved[Key] = Value
 					return OldNewIndex(Self, Key, Overrides[Key])
 				end
