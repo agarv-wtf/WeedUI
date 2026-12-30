@@ -415,6 +415,32 @@ function Weed:CreateWindow(Options)
 				Window:SetAccentColor(Color)
 			end,
 		})
+        local MouseBehavior
+        local MouseIconEnabled
+
+        local CursorToggle = __page:AddToggle("UnlockCursor", {
+	        Text = "Unlock Cursor",
+	        Tooltip = "Unlocks and shows your cursor if the game locks or hides your cursor, PC only.",
+	        Callback = function(Enabled)
+	        	if Enabled then
+	        		MouseBehavior = UserInputService.MouseBehavior
+	        		MouseIconEnabled = UserInputService.MouseIconEnabled
+	        		RunService:BindToRenderStep("WeedUnlockCursor", Enum.RenderPriority.Last.Value + 1, function()
+	        			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	        			UserInputService.MouseIconEnabled = true
+	        		end)
+	        	elseif MouseBehavior then
+	        		RunService:UnbindFromRenderStep("WeedUnlockCursor")
+	        		UserInputService.MouseBehavior = MouseBehavior
+	        		UserInputService.MouseIconEnabled = MouseIconEnabled
+	        		MouseBehavior = nil
+		        end
+	        end,
+        })
+
+        Weed:OnUnload(function()
+	        CursorToggle:SetValue(false)
+        end)
 		__page:AddButton("UnloadScript", {
 			Text = "Unload Script",
 			Callback = function()
